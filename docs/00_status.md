@@ -8,7 +8,7 @@
 | 4 Build | core done | 27 Nov 2026 | Steps 1-5, 7-9 done; 93 tests pass; real-model scenario passes; pushed to GitHub. Open: LangSmith (E5), scheduler (E6) | Yes, core |
 | 5 Test and harden | done (core + failure) | 27 Nov 2026 | T-01 to T-15, T-18 and failure tests T-19 to T-24 (`tests/failure/`, 17 tests, `docs/failure_tests.txt`); 93 tests pass. Two gaps found and written down: repeat on a new thread not flagged (T-19); failed commit tells the driver a coordinator will help but creates no hand-off (T-22) | Yes |
 | 6 Observe | partly | 27 Nov 2026 | Audit row per turn; `docs/measures.md` (all nine); no LangSmith yet | No |
-| 7 Client readout | draft | 27 Nov 2026 | `docs/client_readout.md` (one page, real numbers) | Learner to review |
+| 7 Client readout | done | 28 Nov 2026 | `docs/client_readout.md` + one-page `.pdf`; reviewed with learner; unsupported "regulated loads" claim removed (CHG-014) | Yes |
 
 ## Submission checklist (General Instructions.txt)
 | # | Item | File | State |
@@ -18,5 +18,5 @@
 | 3 | Working prototype, public GitHub repo, versions in README | this repo, `README.md` | Built, tested, pushed: github.com/snehapriyachepoori/setuhaul-driver-delay |
 | 4 | Scenario run ending in one escalation | `docs/scenario_run.md` + recording | Ready: transcript + video (https://drive.google.com/file/d/1S-sx1aLPULcVHeY2Bkw-VIneLmCg2PQr/view?usp=sharing) |
 | 5 | Integrity proof: no double booking | `docs/integrity_proof.txt` | Ready: 1,000 / 100 / 0; control double-books |
-| 6 | One-page client readout (policy, limits, risks) | `docs/client_readout.md` | Draft ready |
+| 6 | One-page client readout (policy, limits, risks) | `docs/client_readout.md` + `.pdf` | Ready (reviewed 28 Nov 2026) |
 | - | Filled template | `docs/snehapriya_submission.md` + `.pdf` | Filled; PDF version for upload (all 9 links checked); "Challenges faced" added 28 Nov 2026 |

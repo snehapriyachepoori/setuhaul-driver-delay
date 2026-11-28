@@ -18,7 +18,7 @@ Which case escalates and why: SHP1015, a 15,000 kg refrigerated load with ETA 18
 5. Integrity test (link): https://github.com/snehapriyachepoori/setuhaul-driver-delay/blob/main/docs/integrity_proof.txt
 Result (requests sent, bookings made, double bookings): 1,000 / 100 / 0 (control run with protection off: 900 double bookings)
 
-6. Client readout (link): https://github.com/snehapriyachepoori/setuhaul-driver-delay/blob/main/docs/client_readout.md
+6. Client readout (link): https://github.com/snehapriyachepoori/setuhaul-driver-delay/blob/main/docs/client_readout.pdf (text version: docs/client_readout.md)
 Optional scheduling tool (link, or not attempted): not attempted
 What does not work yet: no LangSmith tracing; no facility scheduler; coordinator view is a terminal page, not a web console; safety detection is a keyword list; priority ordering of simultaneous requests needs a queue (first hold wins today); demo-level authentication; policy numbers are assumptions awaiting the client; WhatsApp not built.
 
