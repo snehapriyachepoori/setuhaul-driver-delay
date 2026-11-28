@@ -20,3 +20,6 @@
 | 5 | Integrity proof: no double booking | `docs/integrity_proof.txt` | Ready: 1,000 / 100 / 0; control double-books |
 | 6 | One-page client readout (policy, limits, risks) | `docs/client_readout.md` + `.pdf` | Ready (reviewed 28 Nov 2026) |
 | - | Filled template | `docs/snehapriya_submission.md` + `.pdf` | Filled; PDF version for upload (all 9 links checked); "Challenges faced" added 28 Nov 2026 |
+
+## Final submission check (28 Nov 2026)
+All six items checked against `General Instructions.txt`: 18 issues each with a proof query; decisions D-01 to D-13 answer brief 1 to 13; public repo; README has pinned versions, one command (`python run.py demo`), the AI-assistance note and "what does not work yet"; every link in `docs/snehapriya_submission.pdf` opens (repo public, video public). Upload: `docs/snehapriya_submission.pdf`.

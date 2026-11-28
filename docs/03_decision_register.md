@@ -108,6 +108,7 @@ Not yet applied in this table: unload overrun beyond the slot (Q-09), driver's l
 
 ### D-12 What needs a person (brief 12)
 - **Chosen:** nine triggers (section 9.9): safety cue; no feasible slot; option beyond the approval threshold (another day, more than 3 hours after plan, or a start after 21:00, RULE005); pre-empting a booking or a policy conflict; contradictory data (for example a booking on a broken dock, Data Q-04); money, penalties, disputes; regulated load or emergency; two failed clarifications; model, tool or budget failure. Each has a type (approve, review, take over), an owner and a target time.
+- **As built (28 Nov 2026):** code detects safety cues, no feasible slot, approval flags, model, tool and database failures (SYSTEM_FAILURE) and repeats of an open case on its own. Penalties, contradictions, repeated clarification and driver requests are escalated by the model through `escalate_to_coordinator`. Regulated loads are **not** detected automatically (no field in the data marks them); the e-way bill and rest-limit checks it would need are listed as limits.
 - **Evidence:** the hand-off target must exist: CON005 (Gurugram night shift) is "Vacant Position" and OM004 went to an address not in `facility_contacts` (Data Q-18, Q-17).
 
 ### D-13 Proving no double booking (brief 13)

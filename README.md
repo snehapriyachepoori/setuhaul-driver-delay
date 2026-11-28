@@ -52,7 +52,8 @@ Python 3.13.5, SQLite 3.49.1, langgraph 1.2.24, langgraph-checkpoint-sqlite 3.1.
 | Scenario run | `docs/scenario_run.md`, [video](https://drive.google.com/file/d/1S-sx1aLPULcVHeY2Bkw-VIneLmCg2PQr/view?usp=sharing) | SHP1013 rebooked to D1 13:00; SHP1015 ends in **one complete escalation** |
 | Measures | `docs/measures.md` | All nine measures, with what cannot be measured said plainly |
 | Competing trucks | `docs/competing_trucks.md` | 0 policy violations in both replays |
-| Client readout | `docs/client_readout.md` | One page |
+| Client readout | `docs/client_readout.md` (+ `.pdf`) | One page |
+| Filled submission | `docs/snehapriya_submission.pdf` (+ `.md`) | All six items with links; challenges faced |
 
 ## Where things live
 | Path | What it is |
@@ -103,7 +104,7 @@ Failure tests T-19 to T-24 break things on purpose (crash, failed commit, blocke
 A driver starts a session with a phone number checked against `drivers.phone`; every tool checks the shipment belongs to that driver (MISMATCH otherwise, nothing revealed). The coordinator view needs `COORDINATOR_PIN` from `.env`. A typed phone number is not proof of identity: a real channel (for example WhatsApp) supplies a verified number. No rate limiting, no lockout, no session expiry.
 
 ## What does not work yet (plain)
-- **Not built:** LangSmith tracing (E5), the optional facility scheduler (E6), a Streamlit coordinator console (a terminal view exists instead), WhatsApp.
+- **Not built:** LangSmith tracing is only a hook (`src/tracing.py`, off unless `LANGSMITH_TRACING=true`; not switched on or shown), the optional facility scheduler (E6), a Streamlit coordinator console (a terminal view exists instead), WhatsApp.
 - **Safety detection is a keyword list**, not a classifier. It will miss unusual wording and may over-trigger.
 - **The rules model (option A)** understands only simple English and romanised Hindi.
 - **Priority at today's size is first-hold-wins.** A NORMAL truck can beat a CRITICAL truck to a slot if it holds first (shown in `docs/competing_trucks.md`). P-5 priority ordering needs the per-facility queue planned for the pilot.

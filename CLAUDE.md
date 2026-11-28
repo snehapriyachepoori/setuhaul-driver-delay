@@ -10,8 +10,8 @@ You are helping a learner BUILD this project. Teach as you go: explain each piec
 4. `01_submission_problem_sheet.md`, `01_audit_queries.sql`, `02_cause_effect.md`
 
 ## Current state
-- Steps 1 to 3 (problem, cause and effect, architecture) are written. Build is next: start at build guide step 1, then steps 3 to 5 (no model needed).
-- The database `dummy_setuhaul.db` is a SYNTHETIC stand-in (problems planted on purpose). The real SQLite file has not been supplied. Never present stand-in results as client findings. Rerun the audit with `python3 run_audit.py REAL.db` if the real file arrives.
+- (28 Nov 2026) All six submission items are done and pushed; see `docs/00_status.md` and `docs/snehapriya_submission.pdf`. 95 tests pass. Open extras: LangSmith (hook only), scheduler (not attempted), step 2 light check.
+- The REAL snapshot is `data/setuhaul_original.db` (never modified; work on copies). The earlier synthetic stand-in work is archived in `docs/archive_standin/`; never present it as client findings.
 
 ## Decisions already made (do not change without asking)
 - Single agent with stage-gated tools; a code-owned stage machine; plain code and database transactions own every commit. A rules-first workflow (option A) is the fallback if tool calling is unreliable.
