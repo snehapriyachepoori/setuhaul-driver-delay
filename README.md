@@ -69,7 +69,7 @@ Python 3.13.5, SQLite 3.49.1, langgraph 1.2.24, langgraph-checkpoint-sqlite 3.1.
 | `src/agent/` | Model adapter, prompt (`prompts/system_v1.md`), rules model, LangGraph graph |
 | `src/guardrails/input.py` | Phone masking, safety cues, injection screen, explicit-yes check |
 | `src/auth.py` | Demo-level login (phone number, coordinator PIN) |
-| `tests/` | `unit`, `tools`, `concurrency`, `scenarios`, `failure` (93 tests) |
+| `tests/` | `unit`, `tools`, `concurrency`, `scenarios`, `failure` (95 tests) |
 
 ## Tests mapped to the test plan
 | Test | Where |
@@ -112,6 +112,4 @@ A driver starts a session with a phone number checked against `drivers.phone`; e
 - Approval triggers "after 21:00" (RULE005) and "another day" are coded but cannot occur on this snapshot (no such slots), so only the "more than 3 hours later" trigger is exercised by tests.
 - Unload longer than the slot is treated as blocking the next slot on that dock (an assumption; real unload times are unknown).
 - All policy numbers in `config/policy.toml` are **assumptions** awaiting the named owner's decision.
-- **A repeated message on a NEW thread is not flagged as a repeat** (the real THR009 case: new thread, new channel id). It only shows options again; nothing is booked unless the driver picks and says yes again (T-19).
-- **After a failed commit the driver is told "a coordinator can help", but no hand-off row is created** and the conversation stays at CONFIRM. Nothing is booked and "confirmed" is never said (T-22), but no coordinator is actually alerted.
 - The snapshot database is committed so the demo runs; it contains the challenge's sample driver phones.

@@ -20,19 +20,20 @@ so no API key is needed. Database: the client snapshot (data/), copied fresh for
 
 | ID   | What we break                                        | Pass rule                                              |
 |------|------------------------------------------------------|--------------------------------------------------------|
-| T-19 | Same message delivered twice (THR009 repeats THR001) | One action; the repeat gets the stored first reply      |
+| T-19 | Same message twice; same report on a NEW thread     | One action; a new-thread repeat is flagged or joins the open hand-off |
 | T-20 | Coordinator blocks a slot after it was shown          | Refused with a reason, fresh options, nothing booked    |
 | T-21 | Power cut after the old booking is cancelled          | Everything rolled back; old booking still live          |
-| T-22 | The database refuses the COMMIT                       | Driver is never told "confirmed"                        |
+| T-22 | The database refuses the COMMIT                       | Never told "confirmed"; SYSTEM_FAILURE hand-off created |
 | T-23 | Driver says yes six minutes after the hold            | Refused (hold expires after 5 min); control at 4 min OK |
 | T-24 | Unknown phone, suspended driver, other driver's load  | No session or MISMATCH; no other driver's data shown    |
 
-Known gaps these tests found (also in README "What does not work yet"):
+Gaps these tests found on 27 Nov 2026, FIXED on 28 Nov 2026 (CHG-015):
 - T-19: the real THR009 repeat came on a NEW thread with a NEW channel id, so the message key cannot
-  catch it. Safe today because a repeat only shows options; nothing is booked unless the driver picks
-  and says yes again. It is not flagged as a repeat.
-- T-22: after a failed commit the reply says "A coordinator can help if needed", but no hand-off row is
-  created and the conversation stays at stage CONFIRM. Nothing is booked, but nobody is alerted.
+  catch it. Code now checks for recent activity on the same shipment in another thread (window in
+  config/policy.toml [repeats]): the repeat is flagged (audit row REPEAT_REPORT) and the driver is told;
+  if that thread already has an open hand-off, the new chat joins it instead of opening a second case.
+- T-22: after a failed commit no hand-off was created. Now a SYSTEM_FAILURE hand-off is created, the
+  stage moves to ESCALATE, and the driver is told nothing was saved and when a coordinator will call.
 
 Run: {when}
 Command: python -m pytest tests/failure -v

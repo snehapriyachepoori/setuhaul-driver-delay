@@ -51,6 +51,11 @@ aging_bump_min = 10
 [offers]
 max_options = 3
 
+[repeats]
+# T-19: a new chat about a shipment that had activity in ANOTHER chat within this many minutes is
+# flagged as a repeat; if that chat already has an open hand-off, the new chat joins it. Owner: operations head.
+window_min = 120
+
 [escalation]
 # Response targets for hand-offs, minutes (architecture 9.9). Owner: operations head.
 deadline_min = { SAFETY = 5, NO_FEASIBLE_SLOT = 15, NEEDS_APPROVAL = 10, MISMATCH = 15, POLICY_CONFLICT = 10, SYSTEM_FAILURE = 15, REPEATED_CLARIFICATION = 15 }

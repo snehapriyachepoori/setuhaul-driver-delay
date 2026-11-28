@@ -158,8 +158,20 @@ class RulesModel:
     @staticmethod
     def _template(r: dict) -> str:
         st = r.get("status") or r.get("error")
+        rp = r.get("repeat_of")
+        again = f"I see you already reported this load in another chat at {rp['last_seen']}; I will continue here. "             if rp else ""
+        if st == "ALREADY_WITH_COORDINATOR":
+            return (f"You already reported this load in another chat at {rp['last_seen']}, and a coordinator has "
+                    f"that case. They will contact you by {r['coordinator_deadline']}. Nothing has been changed.")
+        if st == "DATABASE_BUSY":
+            if r.get("coordinator_deadline"):
+                return ("Sorry, the booking system had a problem, so nothing was saved and your existing slot "
+                        f"stays as it was. A coordinator has been alerted and will contact you by "
+                        f"{r['coordinator_deadline']}.")
+            return ("Sorry, the booking system had a problem, so nothing was saved and your existing slot stays "
+                    "as it was. Please try again in a few minutes.")
         if st == "UNIQUE":
-            return (f"I found your shipment {r['shipment_id']} (planned {r['planned_eta']}). When do you expect "
+            return again + (f"I found your shipment {r['shipment_id']} (planned {r['planned_eta']}). When do you expect "
                     f"to reach the gate? If your time is unchanged, say 'options'.")
         if st == "AMBIGUOUS":
             c = ", ".join(f"{x['shipment_id']} (planned {x['planned_eta']})" for x in r["candidates"])
@@ -169,7 +181,7 @@ class RulesModel:
         if st == "OPTIONS":
             lines = [f"{o['option']}) Dock {o['dock']} {o['start']}-{o['end']}"
                      + (" (needs coordinator approval)" if o["needs_approval"] else "") for o in r["options"]]
-            return (f"With your arrival about {r['eta']}, these slots work. Nothing is reserved yet: "
+            return again + (f"With your arrival about {r['eta']}, these slots work. Nothing is reserved yet: "
                     + "; ".join(lines) + ". Reply 1, 2 or 3.")
         if st == "NO_FEASIBLE_SLOT":
             return (f"I cannot find a safe automatic slot for your load after {r['eta']}. I have alerted a "

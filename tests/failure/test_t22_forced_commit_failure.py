@@ -27,7 +27,14 @@ def test_commit_fails_driver_not_told_confirmed(svc, conn, monkeypatch):
     assert not says_confirmed(r["reply"])
     assert chat_bookings(conn) == 0
     assert conn.execute("SELECT appointment_status FROM appointments WHERE appointment_id='APT1010'").fetchone()[0] == "CONFIRMED"
-    assert conn.execute("SELECT COUNT(*) FROM outbox").fetchone()[0] == 0
+    # No "booking confirmed" message goes out; the only outbox row is the alert to the coordinator.
+    assert [r[0] for r in conn.execute("SELECT kind FROM outbox")] == ["HANDOFF_ALERT"]
+    # Fixed gap: a person is really told. One SYSTEM_FAILURE hand-off, and the case is closed for the agent.
+    ho = conn.execute("SELECT handoff_id, deadline_at, not_done FROM handoffs "
+                      "WHERE thread_id='T-22' AND reason_code='SYSTEM_FAILURE'").fetchall()
+    assert len(ho) == 1 and "NOT confirmed" in ho[0]["not_done"]
+    assert r["stage"] == "ESCALATE" and r["conv"]["handoff_id"] == ho[0]["handoff_id"]
+    assert r["tool_calls"][0]["stage_after"] == "ESCALATE"
 
 
 def test_a_model_that_lies_after_a_failed_commit_is_overruled(conn, tmp_path, monkeypatch):

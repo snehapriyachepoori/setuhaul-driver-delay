@@ -27,7 +27,7 @@ from src.capacity.handoff import create_handoff
 from src.capacity.ranking import rank_options
 from src.config import policy
 from src.guardrails.input import is_explicit_yes
-from src.stages import Event, Stage, next_stage, tools_for
+from src.stages import TERMINAL, Event, Stage, next_stage, tools_for
 from src.timeutil import at_clock, hhmm, to_epoch
 
 ID_RE = r"^[A-Z]{2,4}[-A-Z0-9]*$"
@@ -47,6 +47,7 @@ class ConversationState(BaseModel):
     handoff_id: str | None = None
     turn: int = 0
     last_user_text: str = ""       # masked
+    repeat_of: dict | None = None  # an earlier chat about the same shipment (T-19)
     safety_checked: bool = False
 
     def declaration(self) -> Declaration | None:
@@ -146,6 +147,24 @@ def _state_read(ctx: ToolContext, shipment_id: str) -> dict:
             "current_appointment": dict(appt) if appt else None}
 
 
+def _earlier_report(ctx: ToolContext, shipment_id: str) -> dict | None:
+    """T-19: the same delay reported again on a NEW chat thread (real case: THR009 repeats THR001).
+    A message key cannot catch it, so look for recent activity on this shipment in another thread."""
+    window = int(policy().get("repeats", {}).get("window_min", 120)) * 60
+    row = ctx.conn.execute(
+        "SELECT thread_id, MAX(ts) AS last_ts FROM audit_events WHERE shipment_id=? AND thread_id IS NOT NULL "
+        "AND thread_id<>? AND ts>=? GROUP BY thread_id ORDER BY last_ts DESC LIMIT 1",
+        (shipment_id, ctx.thread_id, ctx.now - window)).fetchone()
+    if row is None:
+        return None
+    ho = ctx.conn.execute("SELECT handoff_id, deadline_at, owner FROM handoffs WHERE thread_id=? "
+                          "AND acknowledged_at IS NULL ORDER BY created_at DESC LIMIT 1",
+                          (row["thread_id"],)).fetchone()
+    return {"thread_id": row["thread_id"], "last_seen": hhmm(row["last_ts"]),
+            "open_handoff": ho["handoff_id"] if ho else None,
+            "coordinator_deadline": hhmm(ho["deadline_at"]) if ho else None}
+
+
 # --- the tools ---------------------------------------------------------------
 def resolve_shipment(ctx: ToolContext, a: ResolveShipmentIn) -> dict:
     live = policy()["feasibility"]["rebookable_shipment_statuses"]
@@ -168,10 +187,30 @@ def resolve_shipment(ctx: ToolContext, a: ResolveShipmentIn) -> dict:
                     "message": f"{hint} is {owner['current_status']}; it cannot be rebooked."}
         active = [r for r in active if r["shipment_id"] == hint]
     if len(active) == 1:
-        ctx.state.shipment_id = active[0]["shipment_id"]
+        sid = active[0]["shipment_id"]
+        ctx.state.shipment_id = sid
         _advance(ctx, Event.SHIPMENT_CONFIRMED)
-        return {"ok": True, "status": "UNIQUE", "shipment_id": ctx.state.shipment_id,
-                "planned_eta": hhmm(to_epoch(active[0]["original_eta_ts"]))}
+        earlier = _earlier_report(ctx, sid)
+        if earlier:
+            ctx.state.repeat_of = earlier
+            ctx.conn.execute("INSERT INTO audit_events(ts, actor, action, thread_id, shipment_id, detail_json) "
+                             "VALUES (?,?,?,?,?,?)", (ctx.now, "code", "REPEAT_REPORT", ctx.thread_id, sid,
+                                                      json.dumps(earlier)))
+            if earlier["open_handoff"]:
+                # A coordinator already has this case: do not open a second exception for the same load.
+                ctx.state.handoff_id = earlier["open_handoff"]
+                _advance(ctx, Event.ESCALATED)
+                return {"ok": True, "status": "ALREADY_WITH_COORDINATOR", "shipment_id": sid,
+                        "repeat_of": earlier, "handoff_id": earlier["open_handoff"],
+                        "coordinator_deadline": earlier["coordinator_deadline"],
+                        "note": "Tell the driver a coordinator already has this case. Do not start again."}
+        out = {"ok": True, "status": "UNIQUE", "shipment_id": sid,
+               "planned_eta": hhmm(to_epoch(active[0]["original_eta_ts"]))}
+        if earlier:
+            out["repeat_of"] = earlier
+            out["note"] = (f"The driver already reported this shipment in another chat at {earlier['last_seen']}. "
+                           "Say you are continuing here.")
+        return out
     if not active:
         return {"ok": True, "status": "NONE", "message": "You have no active shipment I can rebook."}
     return {"ok": True, "status": "AMBIGUOUS",
@@ -249,8 +288,11 @@ def get_feasible_slots(ctx: ToolContext, a: FeasibleIn) -> dict:
         out.append({"option": o.rank, "offer_id": oid, "dock": o.dock_code, "start": hhmm(o.start),
                     "end": hhmm(o.end), "needs_approval": o.needs_approval, "why": o.why})
     ctx.state.offer_ids = with_ids
-    return {"ok": True, "status": "OPTIONS", "nothing_reserved": True, "eta": hhmm(eta.eta_epoch),
-            "eta_confidence": eta.confidence, "options": out}
+    res = {"ok": True, "status": "OPTIONS", "nothing_reserved": True, "eta": hhmm(eta.eta_epoch),
+           "eta_confidence": eta.confidence, "options": out}
+    if ctx.state.repeat_of:
+        res["repeat_of"] = ctx.state.repeat_of
+    return res
 
 
 def hold_slot(ctx: ToolContext, a: HoldIn) -> dict:
@@ -381,10 +423,35 @@ def dispatch(name: str, args: dict | None, ctx: ToolContext) -> dict:
     except commit.IdempotencyConflict as e:
         return _err("IDEMPOTENCY_CONFLICT", str(e))
     except sqlite3.OperationalError as e:
-        return _err("DATABASE_BUSY", "The booking system is busy. A coordinator will help.", detail=str(e)[:80])
+        return _system_failure(ctx, name, e)
     except KeyError as e:
         return _err("NOT_FOUND", f"Not found: {e}")
     out["stage"] = ctx.state.stage.value
+    return out
+
+
+def _system_failure(ctx: ToolContext, tool: str, e: Exception) -> dict:
+    """T-22: the database refused the write. Nothing was saved, and a person must really be told:
+    create a SYSTEM_FAILURE hand-off and close the case for the agent (stage ESCALATE)."""
+    out = _err("DATABASE_BUSY", "The booking system had a problem. Nothing was saved; the existing slot "
+                                "stays as it was.", detail=str(e)[:80])
+    if ctx.state.stage in TERMINAL:
+        return out
+    try:
+        ho = create_handoff(ctx.conn, thread_id=ctx.thread_id, shipment_id=ctx.state.shipment_id,
+                            driver_id=ctx.driver_id, reason_code="SYSTEM_FAILURE",
+                            summary={"what_driver_said": ctx.state.last_user_text,
+                                     "why": f"{tool} failed with a database error", "error": str(e)[:80]},
+                            options_shown=ctx.state.offer_ids,
+                            state_read={"stage": ctx.state.stage.value, "hold_id": ctx.state.hold_id},
+                            not_done=["Nothing saved; existing booking unchanged",
+                                      "Driver's chosen slot is NOT confirmed"], now=ctx.now)
+    except sqlite3.Error as e2:                   # the hand-off could not be saved either
+        out["handoff_failed"] = str(e2)[:80]
+        return out
+    ctx.state.handoff_id = ho["handoff_id"]
+    ctx.state.stage = next_stage(ctx.state.stage, Event.ESCALATED)
+    out.update(handoff_id=ho["handoff_id"], owner=ho["owner"], coordinator_deadline=hhmm(ho["deadline_at"]))
     return out
 
 
