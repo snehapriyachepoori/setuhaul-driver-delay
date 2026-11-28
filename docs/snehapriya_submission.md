@@ -21,3 +21,11 @@ Result (requests sent, bookings made, double bookings): 1,000 / 100 / 0 (control
 6. Client readout (link): https://github.com/snehapriyachepoori/setuhaul-driver-delay/blob/main/docs/client_readout.md
 Optional scheduling tool (link, or not attempted): not attempted
 What does not work yet: no LangSmith tracing; no facility scheduler; coordinator view is a terminal page, not a web console; safety detection is a keyword list; priority ordering of simultaneous requests needs a queue (first hold wins today); demo-level authentication; policy numbers are assumptions awaiting the client; WhatsApp not built.
+
+Challenges faced (and what I did):
+- Started on a stand-in database; the real snapshot had a different schema (UPPERCASE statuses, other column and view names), so several audit queries errored or gave false results. I redid the audit, problem sheet and decision register on the real data and archived the stand-in work (CHG-001, CHG-002).
+- Proving "no double booking": the client's unique index alone stopped duplicate rows but turned 9 of 10 attempts into database errors, so the driver would get no truthful reply. Added a write lock (BEGIN IMMEDIATE) plus a re-check inside the transaction, and a control run with protection off that does double-book, to show the test can fail (CHG-007).
+- Privacy: a test showed LangGraph saves the raw input to its checkpoint before the first node runs, so phone numbers are now masked before the graph is called (CHG-008).
+- Model behaviour: the real model sometimes asked an extra question or replied in Hindi to English, and once the output guard wrongly blocked it for reading the driver's own time back. Tightened the prompt, fixed the guard, and kept tests on tool calls and final database state, not on wording (CHG-010, CHG-011).
+- Fairness: with first-hold-wins, a normal load can beat a critical one at the same moment; true priority ordering needs a queue. Raised as an open question for the client (CHG-009).
+- Windows setup: no `make` (built `python run.py <task>` instead), and OneDrive syncing can lock SQLite files, so the virtual environment lives outside OneDrive (CHG-003, CHG-005).
